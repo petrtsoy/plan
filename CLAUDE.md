@@ -1,6 +1,6 @@
 # plan.his.kz
 
-Общие правила центра (юрлицо, SSO, HR, боевые данные, Bash): @C:/WebServer/data/htdocs/hc-main/rules/shared.md
+Общие правила центра (юрлицо, SSO, HR, боевые данные, Bash): @C:/WebServer/data/htdocs/hc/rules/shared.md
 
 Laravel 13, PHP 8.3, Blade без сборки фронтенда (CSS – `public/css/app.css`, планы – Leaflet).
 План и этапы – `PLAN.md`, устройство – `README.md`. Общие части (вход, HR, настройки,
