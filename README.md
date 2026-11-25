@@ -172,6 +172,17 @@ php artisan serve
 Без SSO в `APP_ENV=local` на странице входа есть вход разработчика (выбор пользователя),
 в production он закрыт. Тесты: `php artisan test`.
 
+**Тесты в worktree (`.claude/worktrees/...`) с junction на общий `vendor` проверяют не тот
+код.** PHP на Windows разворачивает junction, Laravel берет базовый путь от `vendor`, а
+`vendor/composer/autoload_classmap.php` хранит абсолютные пути основного чекаута (classmap
+сильнее PSR-4) – в итоге `php artisan test` и `artisan serve` гоняют код основного
+репозитория, новые классы ветки "не существуют", зеленый прогон ничего не доказывает.
+Обход: свой bootstrap для phpunit с `APP_BASE_PATH=<worktree>` и автозагрузчиком ветки,
+поставленным перед composer (`prepend: true`), либо настоящая копия `vendor` в worktree.
+`composer require` и `dump-autoload` – только в основном чекауте: запущенные из worktree,
+они переписывают общий автозагрузчик на чужой worktree (15.11.2026 так сломался
+`php artisan` в основном чекауте, чинилось `composer dump-autoload -o` там).
+
 ## Команды
 
 | Команда | Что делает |
