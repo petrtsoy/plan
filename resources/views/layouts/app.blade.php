@@ -10,6 +10,7 @@
     <link rel="preconnect" href="https://fonts.bunny.net">
     <link href="https://fonts.bunny.net/css?family=inter:400,500,600,700&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="{{ asset('css/app.css') }}?v={{ filemtime(public_path('css/app.css')) }}">
+    <script src="/sw-register.js" defer></script>
     {{-- Свернутую панель ставим до отрисовки, иначе она мигает широкой (состояние – как в supply, localStorage). --}}
     @stack('head')
     <script>try { if (localStorage.getItem('sb-collapsed') === '1') document.documentElement.classList.add('sb-collapsed'); } catch (e) {}</script>

@@ -23,3 +23,10 @@
     RewriteCond %{REQUEST_FILENAME} !-f
     RewriteRule ^ index.php [L]
 </IfModule>
+
+# Страница "Нет соединения" (service worker): без долгого кэша, иначе новая версия sw.js доезжает с задержкой.
+<IfModule mod_headers.c>
+    <FilesMatch "^(sw\.js|sw-register\.js|offline\.html|offline\.js)$">
+        Header set Cache-Control "no-cache"
+    </FilesMatch>
+</IfModule>

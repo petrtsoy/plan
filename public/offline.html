@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#0d9488">
+<title>Нет соединения – plan.his.kz</title>
+<style>
+  :root {
+    --accent: #0d9488;
+    --accent-hover: #0f766e;
+    --bg: #eef4ff;
+    --card: #fff;
+    --text: #1e293b;
+    --muted: #64748b;
+    --border: #e5e5e5;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #0f172a;
+      --card: #1e293b;
+      --text: #e2e8f0;
+      --muted: #94a3b8;
+      --border: #334155;
+    }
+  }
+  html, body { height: 100%; margin: 0; }
+  body {
+    display: flex; align-items: center; justify-content: center; padding: 16px; box-sizing: border-box;
+    background: var(--bg); color: var(--text);
+    font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  }
+  .card {
+    max-width: 380px; width: 100%; padding: 32px 24px; text-align: center; background: var(--card);
+    border-radius: 8px; box-shadow: 0 2px 10px rgba(0, 0, 0, 0.05), 0 0 0 1px var(--border);
+    box-sizing: border-box;
+  }
+  .icon { width: 64px; height: 64px; color: var(--accent); }
+  .system { margin: 12px 0 0; font-size: 13px; color: var(--muted); letter-spacing: 0.02em; }
+  h1 { margin: 4px 0 8px; font-size: 20px; font-weight: 600; }
+  p { margin: 0 0 24px; color: var(--muted); font-size: 15px; line-height: 1.45; }
+  [hidden] { display: none; }
+  .retry {
+    display: inline-block; height: 40px; line-height: 40px; padding: 0 20px; border-radius: 4px;
+    background: var(--accent); color: #fff; font-size: 15px; text-decoration: none;
+  }
+  .retry:hover { background: var(--accent-hover); }
+</style>
+</head>
+<body>
+  <div class="card">
+    <!-- Иконка встроена в страницу: без сети ни CDN, ни Font Awesome не загрузятся -->
+    <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"
+         stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+      <path d="M2 8.8a15 15 0 0 1 4.2-2.6"/>
+      <path d="M10.1 5.1A15 15 0 0 1 22 8.8"/>
+      <path d="M5 12.5a10 10 0 0 1 3.9-2.2"/>
+      <path d="M14.8 10.4A10 10 0 0 1 19 12.5"/>
+      <path d="M8.5 16a5 5 0 0 1 7 0"/>
+      <circle cx="12" cy="19.5" r="0.6" fill="currentColor"/>
+      <path d="M3 3l18 18"/>
+    </svg>
+    <p class="system">plan.his.kz</p>
+    <h1>Нет соединения</h1>
+    <p id="network-down">Устройство не подключено к сети. Проверьте интернет или VPN
+       и попробуйте еще раз.</p>
+    <p id="server-down" hidden>Сеть есть, но сервер системы не отвечает. Попробуйте
+       через несколько минут. Если не помогает – сообщите в ИТ-отдел.</p>
+    <!-- Пустой href – тот же адрес: повтор работает и без JS -->
+    <a class="retry" href="">Повторить</a>
+  </div>
+  <!-- Относительный путь: sw.js отдает offline.js из кэша по любому адресу под scope -->
+  <script src="offline.js"></script>
+</body>
+</html>
