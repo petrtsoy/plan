@@ -19,7 +19,7 @@ class SettingsImportTest extends TestCase
 
     public function test_empty_env_values_are_not_imported(): void
     {
-        config(['services.sso.enabled' => false, 'services.sso.client_id' => null, 'services.sso.system_code' => 'plan']);
+        config(['sso.enabled' => false, 'sso.client_id' => null, 'sso.system_code' => 'plan']);
 
         Settings::import();
 
@@ -34,17 +34,17 @@ class SettingsImportTest extends TestCase
         Setting::create(['key' => 'sso.enabled', 'value' => '0']);
         Setting::create(['key' => 'sso.client_id', 'value' => null]);
         // Потом в .env вписали клиента; БД при старте команды легла поверх .env.
-        config(['services.sso.enabled' => true, 'services.sso.client_id' => 'plan', 'services.sso.client_secret' => 'секрет']);
+        config(['sso.enabled' => true, 'sso.client_id' => 'plan', 'sso.client_secret' => 'секрет']);
         Settings::apply();
-        $this->assertFalse(config('services.sso.enabled'));
+        $this->assertFalse(config('sso.enabled'));
 
         Settings::import();
-        $this->assertSame('plan', config('services.sso.client_id'));
-        $this->assertSame('секрет', config('services.sso.client_secret'));
-        $this->assertFalse(config('services.sso.enabled'), 'заданное в БД без --overwrite не трогается');
+        $this->assertSame('plan', config('sso.client_id'));
+        $this->assertSame('секрет', config('sso.client_secret'));
+        $this->assertFalse(config('sso.enabled'), 'заданное в БД без --overwrite не трогается');
 
         Settings::import(['sso']);
-        $this->assertTrue(config('services.sso.enabled'));
+        $this->assertTrue(config('sso.enabled'));
         $this->assertSame('1', Setting::where('key', 'sso.enabled')->value('value'));
     }
 }

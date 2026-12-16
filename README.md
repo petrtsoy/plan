@@ -190,7 +190,7 @@ php artisan serve
 | `php artisan plan:user <ИИН> "<ФИО>" --role=admin` | завести пользователя (первого администратора) |
 | `php artisan hr:sync [--full]` | филиалы и сотрудники из HR; `--full` – уволенные за 10 лет |
 | `php artisan db:seed --class=CatalogSeeder` | начальные слои и категории (можно на production, повторно – только недостающее) |
-| `php artisan plan:auth-sync` | передать пользователей в auth.his.kz |
+| `php artisan sso:sync-users` (он же `plan:auth-sync`) | передать пользователей в auth.his.kz |
 | `php artisan plan:settings-import` | переложить настройки из .env в БД |
 | `php artisan plan:mail-test <адрес>` | тестовое письмо |
 | `php artisan plan:maintenance-digest [--dry-run]` | сводка сигналов на почту; `--dry-run` – только показать |

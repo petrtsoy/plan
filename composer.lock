@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "4750811e4b40aa94d551ec6dfc3c14cc",
+    "content-hash": "5b90fb6a4c11dfa6bc13c0064af365b9",
     "packages": [
         {
             "name": "brick/math",
@@ -1095,6 +1095,67 @@
                 "issues": "https://github.com/petrtsoy/onec-odata/issues"
             },
             "time": "2026-08-11T08:44:20+00:00"
+        },
+        {
+            "name": "his/sso-client",
+            "version": "v1.0.0",
+            "source": {
+                "type": "git",
+                "url": "git@github.com:petrtsoy/sso-client.git",
+                "reference": "f273d68ab614a7a1b4f82fa175c57c5cb4035fce"
+            },
+            "dist": {
+                "type": "zip",
+                "url": "https://api.github.com/repos/petrtsoy/sso-client/zipball/f273d68ab614a7a1b4f82fa175c57c5cb4035fce",
+                "reference": "f273d68ab614a7a1b4f82fa175c57c5cb4035fce",
+                "shasum": ""
+            },
+            "require": {
+                "illuminate/auth": "^13.0",
+                "illuminate/console": "^13.0",
+                "illuminate/database": "^13.0",
+                "illuminate/http": "^13.0",
+                "illuminate/routing": "^13.0",
+                "illuminate/support": "^13.0",
+                "illuminate/view": "^13.0",
+                "php": "^8.3"
+            },
+            "require-dev": {
+                "orchestra/testbench": "^11.0",
+                "phpunit/phpunit": "^12.0"
+            },
+            "type": "library",
+            "extra": {
+                "laravel": {
+                    "providers": [
+                        "His\\SsoClient\\SsoServiceProvider"
+                    ]
+                }
+            },
+            "autoload": {
+                "psr-4": {
+                    "His\\SsoClient\\": "src/"
+                }
+            },
+            "autoload-dev": {
+                "psr-4": {
+                    "His\\SsoClient\\Tests\\": "tests/"
+                }
+            },
+            "scripts": {
+                "test": [
+                    "phpunit"
+                ]
+            },
+            "license": [
+                "proprietary"
+            ],
+            "description": "Вход в Laravel-системы центра через SSO auth.his.kz: OAuth2 Authorization Code с PKCE, обратный выход, синхронизация пользователей",
+            "support": {
+                "source": "https://github.com/petrtsoy/sso-client/tree/v1.0.0",
+                "issues": "https://github.com/petrtsoy/sso-client/issues"
+            },
+            "time": "2026-12-16T09:48:29+00:00"
         },
         {
             "name": "laravel/framework",

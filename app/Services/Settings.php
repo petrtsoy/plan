@@ -13,7 +13,7 @@ use Illuminate\Validation\Rule;
 /**
  * Настройки системы из раздела "Настройки": ключи интеграций, адреса, почта,
  * логотип. Хранятся в таблице settings и поверх .env ложатся в config(),
- * поэтому код читает их как обычно – config('services.sso.client_id').
+ * поэтому код читает их как обычно – config('sso.client_id').
  * Нет записи в БД – действует значение из .env.
  */
 class Settings
@@ -46,12 +46,12 @@ class Settings
             'brand.tagline' => ['brand', 'Подзаголовок на странице входа', 'text', 'app.tagline', null],
             'brand.logo' => ['brand', 'Логотип', 'image', 'app.logo', 'PNG, JPG, SVG или WebP до '.self::LOGO_MAX_KB.' КБ, квадратный. Без логотипа – значок "П"'],
 
-            'sso.enabled' => ['sso', 'Использовать', 'bool', 'services.sso.enabled', null],
-            'sso.auth_url' => ['sso', 'Адрес auth.his.kz', 'url', 'services.sso.auth_url', null],
-            'sso.client_id' => ['sso', 'Client ID', 'text', 'services.sso.client_id', null],
-            'sso.client_secret' => ['sso', 'Client secret', 'secret', 'services.sso.client_secret', 'Им же подписан обратный выход'],
-            'sso.redirect_uri' => ['sso', 'Адрес возврата', 'url', 'services.sso.redirect_uri', 'Как в карточке клиента auth.his.kz'],
-            'sso.system_code' => ['sso', 'Код системы в auth.his.kz', 'text', 'services.sso.system_code', null],
+            'sso.enabled' => ['sso', 'Использовать', 'bool', 'sso.enabled', null],
+            'sso.auth_url' => ['sso', 'Адрес auth.his.kz', 'url', 'sso.auth_url', null],
+            'sso.client_id' => ['sso', 'Client ID', 'text', 'sso.client_id', null],
+            'sso.client_secret' => ['sso', 'Client secret', 'secret', 'sso.client_secret', 'Им же подписан обратный выход'],
+            'sso.redirect_uri' => ['sso', 'Адрес возврата', 'url', 'sso.redirect_uri', 'Как в карточке клиента auth.his.kz'],
+            'sso.system_code' => ['sso', 'Код системы в auth.his.kz', 'text', 'sso.system_code', null],
 
             'hr.base_url' => ['hr', 'Адрес HR', 'url', 'services.hr.base_url', null],
             'hr.api_key' => ['hr', 'Ключ API', 'secret', 'services.hr.api_key', 'Ключ потребителя с галочкой "it.his.kz: сотрудники и подразделения"'],

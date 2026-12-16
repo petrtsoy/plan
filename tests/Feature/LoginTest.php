@@ -2,9 +2,11 @@
 
 namespace Tests\Feature;
 
+use App\Models\AuditLog;
 use App\Models\User;
 use Illuminate\Foundation\Http\Middleware\PreventRequestForgery;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Http;
 use Tests\TestCase;
 
 class LoginTest extends TestCase
@@ -13,10 +15,57 @@ class LoginTest extends TestCase
 
     private function enableSso(): void
     {
-        config(['services.sso' => [
-            'enabled' => true, 'auth_url' => 'https://auth.test', 'client_id' => 'plan',
-            'client_secret' => 'secret', 'redirect_uri' => 'https://plan.test/auth/sso/callback', 'system_code' => 'plan',
-        ]]);
+        config([
+            'sso.enabled' => true, 'sso.auth_url' => 'https://auth.test', 'sso.client_id' => 'plan',
+            'sso.client_secret' => 'secret', 'sso.redirect_uri' => 'https://plan.test/auth/sso/callback', 'sso.system_code' => 'plan',
+        ]);
+    }
+
+    public function test_sso_login_is_audited_and_stamps_last_login(): void
+    {
+        $this->enableSso();
+        Http::fake([
+            'auth.test/api/sync/*' => Http::response(['success' => true]),
+            'auth.test/oauth/token' => Http::response(['access_token' => 'tok']),
+            'auth.test/oauth/userinfo' => Http::response(['sub' => 7, 'iin' => '900101300123']),
+            'auth.test/api/mappings' => Http::response(['success' => true]),
+        ]);
+        $user = User::factory()->create(['iin' => '900101300123']);
+
+        $this->withSession(['sso_state' => 'rp.abc', 'sso_verifier' => 'v'])
+            ->get('/auth/sso/callback?code=c&state=rp.abc')->assertRedirect(route('dashboard'));
+
+        $this->assertAuthenticatedAs($user);
+        $this->assertNotNull($user->fresh()->last_login_at);
+        $this->assertTrue(AuditLog::where(['subject_type' => 'auth', 'action' => 'login', 'user_id' => $user->id])->exists());
+    }
+
+    public function test_denied_login_is_audited(): void
+    {
+        $this->enableSso();
+        Http::fake([
+            'auth.test/oauth/token' => Http::response(['access_token' => 'tok']),
+            'auth.test/oauth/userinfo' => Http::response(['sub' => 7, 'iin' => '900101300999']),
+        ]);
+
+        $this->withSession(['sso_state' => 'rp.abc'])
+            ->get('/auth/sso/callback?code=c&state=rp.abc')
+            ->assertRedirect(route('login'))->assertSessionHas('error', 'Доступа к '.config('app.name').' нет. Обратитесь к администратору системы.');
+
+        $this->assertGuest();
+        $log = AuditLog::where(['subject_type' => 'auth', 'action' => 'login_denied'])->first();
+        $this->assertSame('900101300999', $log->changes['iin']);
+    }
+
+    public function test_dev_login_shows_roles_and_is_audited(): void
+    {
+        $user = User::factory()->create(['name' => 'Петров П.П.']);
+
+        $this->get('/login')->assertOk()->assertSee('Петров П.П. – '.$user->role->label());
+        $this->post('/login/dev', ['user_id' => $user->id])->assertRedirect(route('dashboard'));
+
+        $this->assertAuthenticatedAs($user);
+        $this->assertTrue(AuditLog::where(['action' => 'login', 'user_id' => $user->id])->exists());
     }
 
     public function test_login_goes_straight_to_sso_in_production(): void
@@ -36,7 +85,7 @@ class LoginTest extends TestCase
         $this->withSession(['error' => 'Доступа к plan.his.kz нет.'])->get('/login')
             ->assertOk()->assertSee('Доступа к plan.his.kz нет.')->assertSee('Войти через auth.his.kz');
 
-        config(['services.sso.enabled' => false]);
+        config(['sso.enabled' => false]);
         $this->get('/login')->assertOk()->assertSee('не настроен');
     }
 

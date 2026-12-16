@@ -5,37 +5,28 @@ namespace App\Models;
 use App\Enums\Area;
 use App\Enums\Role;
 use App\Models\Concerns\Auditable;
-use App\Services\AuthSync;
 use Database\Factories\UserFactory;
+use His\SsoClient\Concerns\SyncsWithAuth;
+use His\SsoClient\Contracts\SsoAccount;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 
 /**
  * Пользователь системы. Заводит администратор (выбором сотрудника из HR),
- * входят только через SSO по ИИН. Без записи здесь вход закрыт.
+ * входят только через SSO по ИИН. Без записи здесь вход закрыт. Привязку в
+ * auth.his.kz держит SyncsWithAuth (his/sso-client).
  */
-class User extends Authenticatable
+class User extends Authenticatable implements SsoAccount
 {
     /** @use HasFactory<UserFactory> */
-    use Auditable, HasFactory, Notifiable;
+    use Auditable, HasFactory, Notifiable, SyncsWithAuth;
 
     public string $auditType = 'user';
 
     protected $fillable = ['name', 'iin', 'email', 'role', 'is_active'];
 
     protected $hidden = ['remember_token'];
-
-    protected static function booted(): void
-    {
-        // Привязку в auth.his.kz держим в согласии с записью здесь; вход (last_login_at) не в счет.
-        static::created(fn (User $user) => app(AuthSync::class)->push($user));
-        static::updated(function (User $user) {
-            if ($user->wasChanged(['iin', 'name', 'email', 'is_active'])) {
-                app(AuthSync::class)->push($user);
-            }
-        });
-    }
 
     protected function casts(): array
     {

@@ -2,7 +2,12 @@
 
 namespace App\Providers;
 
+use App\Services\Audit;
 use App\Services\Settings;
+use His\SsoClient\Events\LoginDenied;
+use His\SsoClient\Events\RemoteLogout;
+use Illuminate\Auth\Events\Login;
+use Illuminate\Auth\Events\Logout;
 use Illuminate\Console\Events\CommandStarting;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\ServiceProvider;
@@ -30,5 +35,18 @@ class AppServiceProvider extends ServiceProvider
         } else {
             Settings::apply();
         }
+
+        // Вход и выход идут через his/sso-client, журнал – здесь.
+        Event::listen(function (Login $event) {
+            $event->user->forceFill(['last_login_at' => now()])->saveQuietly();
+            Audit::auth('login', $event->user->getAuthIdentifier());
+        });
+        Event::listen(function (Logout $event) {
+            if ($event->user) {
+                Audit::auth('logout', $event->user->getAuthIdentifier());
+            }
+        });
+        Event::listen(fn (LoginDenied $event) => Audit::auth('login_denied', null, $event->reason, $event->iin ? ['iin' => $event->iin] : []));
+        Event::listen(fn (RemoteLogout $event) => Audit::auth('logout', (int) $event->localUserId, 'Выход с сервера авторизации'));
     }
 }

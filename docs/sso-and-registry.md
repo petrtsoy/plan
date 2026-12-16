@@ -30,8 +30,11 @@ sha256 секрета, сам секрет – только в plan):
 php artisan plan:user <ИИН> "<ФИО>" --role=admin
 ```
 
-Пользователи, заведенные в plan, сами передаются в auth (`AuthSync`, `POST /api/sync/user`):
-без этой привязки auth не пустит человека в систему. Повторить для всех – `plan:auth-sync`.
+Вход, выход и привязки к auth – общий пакет `his/sso-client` (репо `hc/sso-client`, его README);
+в plan только `config/sso.php`, `App\Services\SsoUsers` (кого пускать) и запись в журнал
+(`AppServiceProvider`). Пользователи, заведенные в plan, сами передаются в auth
+(`POST /api/sync/user`, трейт `SyncsWithAuth` модели `User`): без этой привязки auth не пустит
+человека в систему. Повторить для всех – `sso:sync-users` (он же `plan:auth-sync`).
 
 ## 3. Локальный запуск
 

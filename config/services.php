@@ -45,18 +45,6 @@ return [
         'bin' => env('PYTHON_BIN', 'python3'),
     ],
 
-    // Вход через SSO auth.his.kz (OAuth 2.0 Authorization Code). ЭЦП/пароль
-    // проверяет сам сервер авторизации, сюда приходит ИИН в userinfo.
-    'sso' => [
-        'enabled' => (bool) env('SSO_ENABLED', false),
-        'auth_url' => rtrim((string) env('SSO_AUTH_URL', 'https://auth.his.kz'), '/'),
-        'client_id' => env('SSO_CLIENT_ID'),
-        'client_secret' => env('SSO_CLIENT_SECRET'),
-        'redirect_uri' => env('SSO_REDIRECT_URI'),
-        // Код системы в auth.his.kz: по нему сервер находит связки и шлет выход.
-        'system_code' => env('SSO_SYSTEM_CODE', 'plan'),
-    ],
-
     // Сотрудники и филиалы из HR: те же /api/it/* (контракт hr/docs/api-it.md), ключ потребителя
     // с галочкой "it.his.kz: сотрудники и подразделения" – отдельный от ключа it.his.kz.
     'hr' => [

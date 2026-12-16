@@ -4,7 +4,6 @@ use App\Enums\Role;
 use App\Mail\MaintenanceDigest;
 use App\Models\Office;
 use App\Models\User;
-use App\Services\AuthSync;
 use App\Services\HrSync;
 use App\Services\Maintenance;
 use App\Services\OnecSync;
@@ -34,11 +33,11 @@ Artisan::command('plan:user {iin} {name} {--role=admin} {--email=}', function (s
     $this->info("{$user->name}: {$role->label()}, id {$user->id}");
 })->purpose('Завести пользователя (первого администратора) по ИИН');
 
-Artisan::command('plan:auth-sync', function (AuthSync $sync) {
-    foreach (User::orderBy('id')->get() as $user) {
-        $this->line(sprintf('%s %s: %s', $user->iin, $user->name, $sync->push($user) ? 'ok' : 'ошибка (см. laravel.log)'));
-    }
-})->purpose('Передать всех пользователей в auth.his.kz (привязки к системе)');
+// Прежнее имя: теперь это sso:sync-users из his/sso-client.
+Artisan::command('plan:auth-sync', function () {
+    return $this->call('sso:sync-users');
+})
+    ->purpose('Передать всех пользователей в auth.his.kz (привязки к системе)');
 
 Artisan::command('plan:mail-test {to}', function (string $to) {
     $this->line('Транспорт: '.config('mail.default').', отправитель: '.config('mail.from.address'));
