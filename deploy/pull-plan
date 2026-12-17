@@ -2,6 +2,9 @@
 #
 # Обновление plan.his.kz из git: код, зависимости, миграции, кеши, php-fpm.
 # Фронтенд не собирается – CSS лежит в public/css как есть.
+# На время выката сайт в режиме обслуживания (503 с Retry-After): иначе запрос между
+# git pull и composer install получает 500 (так было в it при переходе на his/audit).
+# Если шаг упал, сайт остается в режиме обслуживания – поднять руками: php artisan up.
 #
 # Установка:
 #   sudo cp /var/www/plan/deploy/pull-plan /usr/local/bin/pull-plan
@@ -23,6 +26,11 @@ step() {
 
 cd "$APP_DIR"
 
+trap 'echo; echo "pull-plan: выкат прерван, сайт в режиме обслуживания. Исправить и запустить снова или: cd $APP_DIR && php artisan up" >&2' ERR
+
+step "Режим обслуживания"
+php artisan down --retry=30
+
 step "git pull"
 git pull --ff-only
 
@@ -42,5 +50,8 @@ php artisan view:cache
 
 step "Перезапуск php-fpm"
 sudo systemctl reload php8.3-fpm
+
+step "Сайт открыт"
+php artisan up
 
 step "Готово: $(git log -1 --pretty='%h %s')"
