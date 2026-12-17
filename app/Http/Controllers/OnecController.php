@@ -3,8 +3,8 @@
 namespace App\Http\Controllers;
 
 use App\Models\Office;
-use App\Services\Audit;
 use App\Services\OnecSync;
+use His\Audit\Audit;
 use His\OnecOdata\OnecException;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;

@@ -4,8 +4,8 @@ namespace App\Models;
 
 use App\Enums\Area;
 use App\Enums\Role;
-use App\Models\Concerns\Auditable;
 use Database\Factories\UserFactory;
+use His\Audit\Auditable;
 use His\SsoClient\Concerns\SyncsWithAuth;
 use His\SsoClient\Contracts\SsoAccount;
 use Illuminate\Database\Eloquent\Factories\HasFactory;

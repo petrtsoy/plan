@@ -3,6 +3,7 @@
 namespace App\Services;
 
 use App\Models\Setting;
+use His\Audit\Audit;
 use Illuminate\Contracts\Encryption\DecryptException;
 use Illuminate\Http\Request;
 use Illuminate\Http\UploadedFile;
@@ -183,7 +184,7 @@ class Settings
                     default => $old,
                 };
                 if ($new !== $old) {
-                    $changes[$key] = [filled($old) ? 'задан' : 'нет', filled($new) ? 'новый' : 'нет'];
+                    $changes[$key] = [filled($old) ? 'задан' : null, filled($new) ? 'новый' : null];
                 }
             } else {
                 $raw = $type === 'bool' ? $request->boolean($field) : $request->input($field);

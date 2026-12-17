@@ -3,7 +3,7 @@
 namespace App\Models;
 
 use App\Enums\MaintenanceKind;
-use App\Models\Concerns\Auditable;
+use His\Audit\Auditable;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;

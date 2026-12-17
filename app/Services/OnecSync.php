@@ -6,6 +6,7 @@ use App\Enums\AssetStatus;
 use App\Models\Asset;
 use App\Models\Category;
 use App\Models\Office;
+use His\Audit\Audit;
 use His\OnecOdata\Client;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Collection;

@@ -2,8 +2,8 @@
 
 namespace App\Providers;
 
-use App\Services\Audit;
 use App\Services\Settings;
+use His\Audit\Audit;
 use His\SsoClient\Events\LoginDenied;
 use His\SsoClient\Events\RemoteLogout;
 use Illuminate\Auth\Events\Login;

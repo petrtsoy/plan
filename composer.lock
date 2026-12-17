@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "8912508c4133cf9d463edbaffc3456e6",
+    "content-hash": "31857e5fff56184dbc6e843913868d46",
     "packages": [
         {
             "name": "brick/math",
@@ -1060,6 +1060,64 @@
                 }
             ],
             "time": "2026-08-24T17:13:02+00:00"
+        },
+        {
+            "name": "his/audit",
+            "version": "v1.1.0",
+            "source": {
+                "type": "git",
+                "url": "git@github.com:petrtsoy/audit.git",
+                "reference": "3e4d0233c8845a1486ef3c21acfb9ff79c95f985"
+            },
+            "dist": {
+                "type": "zip",
+                "url": "https://api.github.com/repos/petrtsoy/audit/zipball/3e4d0233c8845a1486ef3c21acfb9ff79c95f985",
+                "reference": "3e4d0233c8845a1486ef3c21acfb9ff79c95f985",
+                "shasum": ""
+            },
+            "require": {
+                "illuminate/database": "^13.0",
+                "illuminate/events": "^13.0",
+                "illuminate/http": "^13.0",
+                "illuminate/support": "^13.0",
+                "php": "^8.3"
+            },
+            "require-dev": {
+                "orchestra/testbench": "^11.0",
+                "phpunit/phpunit": "^12.0"
+            },
+            "type": "library",
+            "extra": {
+                "laravel": {
+                    "providers": [
+                        "His\\Audit\\AuditServiceProvider"
+                    ]
+                }
+            },
+            "autoload": {
+                "psr-4": {
+                    "His\\Audit\\": "src/"
+                }
+            },
+            "autoload-dev": {
+                "psr-4": {
+                    "His\\Audit\\Tests\\": "tests/"
+                }
+            },
+            "scripts": {
+                "test": [
+                    "phpunit"
+                ]
+            },
+            "license": [
+                "proprietary"
+            ],
+            "description": "Журнал действий пользователей для Laravel-систем центра: изменения моделей, входы, ручные события, маскирование, только дописывание",
+            "support": {
+                "source": "https://github.com/petrtsoy/audit/tree/v1.1.0",
+                "issues": "https://github.com/petrtsoy/audit/issues"
+            },
+            "time": "2026-12-17T05:14:24+00:00"
         },
         {
             "name": "his/hr-client",

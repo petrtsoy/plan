@@ -7,6 +7,7 @@ use App\Services\Outbox\ItSender;
 use App\Services\Outbox\OnecSender;
 use App\Services\Outbox\Rejected;
 use App\Services\Outbox\Sender;
+use His\Audit\Audit;
 use Illuminate\Contracts\Container\Container;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Facades\Log;

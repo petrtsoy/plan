@@ -3,9 +3,9 @@
 namespace App\Http\Controllers;
 
 use App\Enums\Role;
-use App\Models\AuditLog;
 use App\Models\Employee;
 use App\Models\User;
+use His\Audit\Models\AuditLog;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;

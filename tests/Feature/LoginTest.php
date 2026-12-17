@@ -2,8 +2,8 @@
 
 namespace Tests\Feature;
 
-use App\Models\AuditLog;
 use App\Models\User;
+use His\Audit\Models\AuditLog;
 use Illuminate\Foundation\Http\Middleware\PreventRequestForgery;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Http;
@@ -54,7 +54,8 @@ class LoginTest extends TestCase
 
         $this->assertGuest();
         $log = AuditLog::where(['subject_type' => 'auth', 'action' => 'login_denied'])->first();
-        $this->assertSame('900101300999', $log->changes['iin']);
+        // ИИН в журнал – только маской (his/audit).
+        $this->assertSame('***', $log->changes['iin']);
     }
 
     public function test_dev_login_shows_roles_and_is_audited(): void

@@ -7,7 +7,7 @@ use App\Models\Employee;
 use App\Models\Office;
 use App\Models\OutboxMessage;
 use App\Models\Room;
-use App\Services\Audit;
+use His\Audit\Audit;
 use Illuminate\Support\Facades\Http;
 use RuntimeException;
 

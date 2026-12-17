@@ -4,7 +4,7 @@ namespace App\Models;
 
 use App\Enums\MaintenanceKind;
 use App\Enums\MaintenanceResult;
-use App\Models\Concerns\Auditable;
+use His\Audit\Auditable;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\MorphMany;

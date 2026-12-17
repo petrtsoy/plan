@@ -8,6 +8,7 @@ use App\Models\Employee;
 use App\Models\Office;
 use App\Models\Room;
 use App\Models\User;
+use His\Audit\Audit;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Str;

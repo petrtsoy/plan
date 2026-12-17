@@ -4,6 +4,7 @@ namespace App\Services;
 
 use App\Models\Employee;
 use App\Models\Office;
+use His\Audit\Audit;
 use His\HrClient\Contracts\HrEmployeeStore;
 use His\HrClient\Contracts\HrOfficeStore;
 use His\HrClient\Data\Office as HrOffice;

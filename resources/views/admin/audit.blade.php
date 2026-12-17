@@ -22,7 +22,7 @@
     @forelse($logs as $log)
         <tr>
             <td class="small">{{ $log->created_at->format('d.m.Y H:i:s') }}</td>
-            <td>{{ $log->user?->name ?? 'система' }}<div class="small muted">{{ $log->ip }}</div></td>
+            <td>{{ $log->actorName() }}<div class="small muted" title="{{ $log->user_agent }}">{{ $log->ip }}</div></td>
             <td>
                 {{ $types[$log->subject_type] ?? $log->subject_type }}
                 @if($log->subject_id && $log->subject_type !== 'setting')#{{ $log->subject_id }}@endif
@@ -33,9 +33,9 @@
                 @foreach($log->changes ?? [] as $field => $value)
                     <div><span class="muted">{{ $field }}:</span>
                         @if($log->action === 'updated' && is_array($value) && array_is_list($value) && count($value) === 2)
-                            {{ is_array($value[0]) ? json_encode($value[0], JSON_UNESCAPED_UNICODE) : ($value[0] ?? '–') }} &rarr; {{ is_array($value[1]) ? json_encode($value[1], JSON_UNESCAPED_UNICODE) : ($value[1] ?? '–') }}
+                            {{ \His\Audit\Audit::display($value[0]) }} &rarr; {{ \His\Audit\Audit::display($value[1]) }}
                         @else
-                            {{ is_array($value) ? json_encode($value, JSON_UNESCAPED_UNICODE) : $value }}
+                            {{ \His\Audit\Audit::display($value) }}
                         @endif
                     </div>
                 @endforeach
