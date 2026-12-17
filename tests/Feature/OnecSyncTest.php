@@ -389,6 +389,9 @@ class OnecSyncTest extends TestCase
             /** @var array<int, string> сущности, которые спросили */
             public array $asked = [];
 
+            /** @var array<int, array> срезы, которые спросили: сущность, вид, отбор, $select */
+            public array $slices = [];
+
             public function __construct(string $base, string $user, string $pass, public array $byEntity = [])
             {
                 parent::__construct($base, $user, $pass);
@@ -406,6 +409,23 @@ class OnecSyncTest extends TestCase
                 $this->asked[] = $entity;
 
                 return $this->byEntity[$entity] ?? [];
+            }
+
+            public function sliceLast(string $register, $period = null, $condition = [], array $query = []): array
+            {
+                return $this->slice('SliceLast', $register, $period, $condition, $query);
+            }
+
+            public function sliceFirst(string $register, $period = null, $condition = [], array $query = []): array
+            {
+                return $this->slice('SliceFirst', $register, $period, $condition, $query);
+            }
+
+            private function slice(string $kind, string $register, $period, $condition, array $query): array
+            {
+                $this->slices[] = ['set' => $register, 'kind' => $kind, 'period' => $period, 'condition' => $condition, 'select' => $query['select'] ?? null];
+
+                return $this->byEntity[$register.'/'.$kind] ?? [];
             }
         };
 
@@ -425,14 +445,13 @@ class OnecSyncTest extends TestCase
         $this->assertSame(2, $report['applied']['created']);
 
         $analyzer = Asset::where('accounting_ref', 'a-1')->sole();
-        // Последняя запись регистра и есть текущее значение: инвентарный номер и стоимость
-        // из записи 2024 года, а не из первой, 2019-го.
+        // Срез последних и есть текущее значение.
         $this->assertSame('000000777', $analyzer->inventory_number);
         $this->assertSame('51200.50', $analyzer->price);
-        // Дата принятия к учету – ПЕРВОЕ принятие: в фикстуре их два, 2019 и 2022.
+        // Дата принятия к учету – ПЕРВОЕ принятие (срез первых), а не последнее состояние 2022-го.
         $this->assertSame('2019-01-31', $analyzer->commissioned_at->toDateString());
-        // Филиал – по ключу подразделения из регистра местонахождения (тоже последнему:
-        // в 2018-м единица была в Шымкенте).
+        // Филиал – по ключу подразделения из среза местонахождения. Строк у единицы две (по
+        // организациям): берется поздняя, а не шымкентская 2018-го.
         $this->assertSame($office->id, $analyzer->office_id);
         $this->assertSame('Астана', $analyzer->department);
         $this->assertSame(AssetStatus::InUse, $analyzer->status);
@@ -443,8 +462,20 @@ class OnecSyncTest extends TestCase
         $this->assertSame(AssetStatus::WrittenOff, $microscope->status);
         $this->assertSame('000001006', $microscope->inventory_number);
 
-        // Регистры читаются целиком и по одному запросу: среза средствами 1С у них нет.
-        $this->assertContains('InformationRegister_МестонахождениеОСБухгалтерскийУчет', $client->asked);
+        // Срез считает 1С: история регистров целиком не запрашивается.
+        $this->assertSame([], array_filter($client->asked, fn ($e) => str_starts_with($e, 'InformationRegister_')));
+        $asked = collect($client->slices)->keyBy(fn ($s) => $s['set'].'/'.$s['kind']);
+        $this->assertSame(
+            'ОсновноеСредство_Key,Period,Местонахождение_Key,МОЛ_Key',
+            $asked['InformationRegister_МестонахождениеОСБухгалтерскийУчет_RecordType/SliceLast']['select']
+        );
+        // Дата принятия – срез первых с отбором по состоянию: отбор 1С применяет до среза.
+        $this->assertSame(
+            ['Состояние' => 'ПринятоКУчету'],
+            $asked['InformationRegister_СостоянияОСОрганизаций_RecordType/SliceFirst']['condition']
+        );
+        // Срез – на сейчас, без даты.
+        $this->assertSame([null], $asked->pluck('period')->unique()->values()->all());
         $this->assertContains('Catalog_ФизическиеЛица', $client->asked);
     }
 

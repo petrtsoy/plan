@@ -1177,16 +1177,16 @@
         },
         {
             "name": "his/onec-odata",
-            "version": "v1.0.1",
+            "version": "v1.1.0",
             "source": {
                 "type": "git",
                 "url": "git@github.com:petrtsoy/onec-odata.git",
-                "reference": "1713899898121118d5e0cc5805b6ee2036f682dc"
+                "reference": "70d7a3977acac6c18c72003e90c97ca479e66f75"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/petrtsoy/onec-odata/zipball/1713899898121118d5e0cc5805b6ee2036f682dc",
-                "reference": "1713899898121118d5e0cc5805b6ee2036f682dc",
+                "url": "https://api.github.com/repos/petrtsoy/onec-odata/zipball/70d7a3977acac6c18c72003e90c97ca479e66f75",
+                "reference": "70d7a3977acac6c18c72003e90c97ca479e66f75",
                 "shasum": ""
             },
             "require": {
@@ -1194,21 +1194,34 @@
                 "ext-json": "*",
                 "php": ">=8.0"
             },
+            "require-dev": {
+                "phpunit/phpunit": "^9.6 || ^10.5 || ^11.0"
+            },
             "type": "library",
             "autoload": {
                 "psr-4": {
                     "His\\OnecOdata\\": "src/"
                 }
             },
+            "autoload-dev": {
+                "psr-4": {
+                    "His\\OnecOdata\\Tests\\": "tests/"
+                }
+            },
+            "scripts": {
+                "test": [
+                    "phpunit"
+                ]
+            },
             "license": [
                 "proprietary"
             ],
             "description": "Клиент к стандартному интерфейсу OData 1С: чтение справочников и документов, с обходом известных особенностей платформы",
             "support": {
-                "source": "https://github.com/petrtsoy/onec-odata/tree/v1.0.1",
+                "source": "https://github.com/petrtsoy/onec-odata/tree/v1.1.0",
                 "issues": "https://github.com/petrtsoy/onec-odata/issues"
             },
-            "time": "2026-08-11T08:44:20+00:00"
+            "time": "2026-12-17T08:54:49+00:00"
         },
         {
             "name": "his/sso-client",

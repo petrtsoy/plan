@@ -334,9 +334,9 @@ class OnecSync
     /**
      * Учетные поля из регистров сведений: ключ ОС => значения последнего среза.
      *
-     * Среза средствами 1С у этих регистров нет (они подчинены регистратору, сущности
-     * ..._SliceLast в публикации не существует), поэтому регистр читаем целиком и считаем
-     * срез у себя. Объем маленький – тысячи строк, секунды на запрос.
+     * Срез считает сама 1С (виртуальные таблицы SliceLast/SliceFirst, his/onec-odata 1.1):
+     * история регистров не выкачивается. Срез есть только у сущности ..._RecordType – у
+     * регистра, подчиненного регистратору, это единственный путь (README пакета, пункт 9).
      *
      * @return array<string, array<string, mixed>>
      */
@@ -345,14 +345,10 @@ class OnecSync
         $cards = [];
 
         foreach ((array) config('onec.registers', []) as $kind => $cfg) {
-            $rows = $this->records((array) $cfg);
-            if ($rows === []) {
-                continue;
-            }
             // Состояние – не просто последнее значение: из него еще и дата принятия к учету.
             $slice = $kind === 'state'
-                ? $this->stateSlice($rows, (array) $cfg)
-                : $this->lastSlice($rows, (array) $cfg);
+                ? $this->stateSlice((array) $cfg)
+                : $this->lastSlice((array) $cfg);
 
             foreach ($slice as $ref => $values) {
                 $cards[$ref] = $values + ($cards[$ref] ?? []);
@@ -363,66 +359,29 @@ class OnecSync
     }
 
     /**
-     * Строки регистра. Регистр, подчиненный регистратору, OData отдает наборами записей
-     * ({Recorder, RecordSet: [строки]}); независимый – строками сразу.
-     *
-     * @return array<int, array<string, mixed>>
-     */
-    private function records(array $cfg): array
-    {
-        $set = trim((string) ($cfg['set'] ?? ''));
-        if ($set === '' || trim((string) ($cfg['asset'] ?? '')) === '') {
-            return [];
-        }
-
-        $rows = [];
-        // Не getAll: там принудительный $orderby=Ref_Key, а у регистра сведений Ref_Key нет.
-        foreach ($this->client()->get($set) as $row) {
-            $records = is_array($row['RecordSet'] ?? null) ? $row['RecordSet'] : [$row];
-            foreach ($records as $record) {
-                if (is_array($record)) {
-                    $rows[] = $record;
-                }
-            }
-        }
-
-        return $rows;
-    }
-
-    /**
      * Последняя запись регистра на единицу – это и есть текущее значение.
      *
-     * @param  array<int, array<string, mixed>>  $rows
      * @return array<string, array<string, mixed>>
      */
-    private function lastSlice(array $rows, array $cfg): array
+    private function lastSlice(array $cfg): array
     {
-        $asset = (string) $cfg['asset'];
-        $period = (string) ($cfg['period'] ?? 'Period');
+        $set = trim((string) ($cfg['set'] ?? ''));
+        $asset = trim((string) ($cfg['asset'] ?? ''));
+        $period = trim((string) ($cfg['period'] ?? '')) ?: 'Period';
         $fields = array_filter((array) ($cfg['fields'] ?? []), fn ($name) => trim((string) $name) !== '');
-        if ($fields === []) {
+        if ($set === '' || $asset === '' || $fields === []) {
             return [];
         }
 
-        $last = [];
-        foreach ($rows as $row) {
-            $ref = self::ref($row[$asset] ?? null);
-            // Active = false – запись выключена, в срезе ее нет.
-            if ($ref === null || ! ($row['Active'] ?? true)) {
-                continue;
-            }
-            $at = (string) ($row[$period] ?? '');
-            if (isset($last[$ref]) && $at < $last[$ref]['at']) {
-                continue;
-            }
-            $last[$ref] = ['at' => $at, 'row' => $row];
-        }
+        $rows = $this->client()->sliceLast($set, null, [], [
+            'select' => self::select([$asset, $period, ...array_values($fields)]),
+        ]);
 
         $slices = [];
-        foreach ($last as $ref => $one) {
+        foreach (self::latest($rows, $asset, $period) as $ref => $row) {
             $values = [];
             foreach ($fields as $key => $name) {
-                $values[$key] = self::value($key, $one['row'][$name] ?? null);
+                $values[$key] = self::value($key, $row[$name] ?? null);
             }
             $slices[$ref] = array_filter($values, fn ($v) => $v !== null);
         }
@@ -433,60 +392,84 @@ class OnecSync
     /**
      * Регистр состояний: дата принятия к учету и списание.
      *
-     * Дата принятия – самое первое принятие к учету: единицу могли снять и поставить снова, а
-     * в карточке интересно, с какого дня она на учете. Списание – только если ПОСЛЕДНЕЕ
-     * состояние снятое: снятую и снова принятую списанной не считаем.
+     * Дата принятия – самое первое принятие к учету (срез первых с отбором по состоянию): единицу
+     * могли снять и поставить снова, а в карточке интересно, с какого дня она на учете.
+     * Списание – только если ПОСЛЕДНЕЕ состояние снятое (срез последних): снятую и снова
+     * принятую списанной не считаем.
      *
-     * @param  array<int, array<string, mixed>>  $rows
      * @return array<string, array<string, mixed>>
      */
-    private function stateSlice(array $rows, array $cfg): array
+    private function stateSlice(array $cfg): array
     {
-        $asset = (string) $cfg['asset'];
-        $period = (string) ($cfg['period'] ?? 'Period');
+        $set = trim((string) ($cfg['set'] ?? ''));
+        $asset = trim((string) ($cfg['asset'] ?? ''));
+        $period = trim((string) ($cfg['period'] ?? '')) ?: 'Period';
         $stateField = trim((string) ($cfg['fields']['state'] ?? ''));
         $atField = trim((string) ($cfg['fields']['state_at'] ?? ''));
         $commissioned = trim((string) ($cfg['values']['commissioned'] ?? ''));
         $writtenOff = trim((string) ($cfg['values']['written_off'] ?? ''));
-        if ($stateField === '') {
+        if ($set === '' || $asset === '' || $stateField === '') {
             return [];
         }
 
-        $cards = [];
-        foreach ($rows as $row) {
-            $ref = self::ref($row[$asset] ?? null);
-            if ($ref === null || ! ($row['Active'] ?? true)) {
-                continue;
-            }
-            $at = (string) ($row[$period] ?? '');
-            $state = trim((string) ($row[$stateField] ?? ''));
-            $date = ($atField === '' ? null : self::date($row[$atField] ?? null)) ?? self::date($at);
-            $card = $cards[$ref] ?? ['at' => '', 'state' => '', 'state_at' => null, 'commissioned_at' => null];
+        // Дата состояния, а если ее нет – период записи.
+        $date = fn (array $row) => ($atField === '' ? null : self::date($row[$atField] ?? null)) ?? self::date($row[$period] ?? null);
+        $select = self::select([$asset, $period, $stateField, $atField]);
+        $slices = [];
 
-            if ($commissioned !== '' && $state === $commissioned && $date !== null
-                && ($card['commissioned_at'] === null || $date < $card['commissioned_at'])) {
-                $card['commissioned_at'] = $date;
+        if ($writtenOff !== '') {
+            $rows = $this->client()->sliceLast($set, null, [], ['select' => $select]);
+            foreach (self::latest($rows, $asset, $period) as $ref => $row) {
+                if (trim((string) ($row[$stateField] ?? '')) === $writtenOff) {
+                    $slices[$ref] = array_filter(['written_off' => true, 'written_off_at' => $date($row)], fn ($v) => $v !== null);
+                }
             }
-            if ($at >= $card['at']) {
-                $card['at'] = $at;
-                $card['state'] = $state;
-                $card['state_at'] = $date;
-            }
-
-            $cards[$ref] = $card;
         }
 
-        $slices = [];
-        foreach ($cards as $ref => $card) {
-            $off = $writtenOff !== '' && $card['state'] === $writtenOff;
-            $slices[$ref] = array_filter([
-                'commissioned_at' => $card['commissioned_at'],
-                'written_off' => $off ?: null,
-                'written_off_at' => $off ? $card['state_at'] : null,
-            ], fn ($v) => $v !== null);
+        if ($commissioned !== '') {
+            // Отбор по состоянию 1С применяет ДО среза: это первая запись "принято к учету",
+            // а не первая запись вообще.
+            $rows = $this->client()->sliceFirst($set, null, [$stateField => $commissioned], ['select' => $select]);
+            foreach ($rows as $row) {
+                $ref = self::ref($row[$asset] ?? null);
+                $at = $date($row);
+                if ($ref !== null && $at !== null && (! isset($slices[$ref]['commissioned_at']) || $at < $slices[$ref]['commissioned_at'])) {
+                    $slices[$ref]['commissioned_at'] = $at;
+                }
+            }
         }
 
         return $slices;
+    }
+
+    /**
+     * Одна строка среза на единицу. Измерений у регистра больше, чем ОС (организация), –
+     * строк на единицу может прийти несколько: берем самую позднюю.
+     *
+     * @param  array<int, array<string, mixed>>  $rows
+     * @return array<string, array<string, mixed>>
+     */
+    private static function latest(array $rows, string $asset, string $period): array
+    {
+        $last = [];
+        foreach ($rows as $row) {
+            $ref = self::ref($row[$asset] ?? null);
+            if ($ref === null) {
+                continue;
+            }
+            if (isset($last[$ref]) && (string) ($row[$period] ?? '') < (string) ($last[$ref][$period] ?? '')) {
+                continue;
+            }
+            $last[$ref] = $row;
+        }
+
+        return $last;
+    }
+
+    /** $select из имен реквизитов: без пустых и повторов. */
+    private static function select(array $names): string
+    {
+        return implode(',', array_unique(array_filter(array_map('trim', $names), fn ($n) => $n !== '')));
     }
 
     /**
