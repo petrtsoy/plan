@@ -1154,16 +1154,16 @@
         },
         {
             "name": "his/sso-client",
-            "version": "v1.1.0",
+            "version": "v1.2.0",
             "source": {
                 "type": "git",
                 "url": "git@github.com:petrtsoy/sso-client.git",
-                "reference": "6e66855a30656ea0fa0169b421b3c4de58eb117b"
+                "reference": "fc35f52bb67c28a4d3a6b9840f740535b8f9b29d"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/petrtsoy/sso-client/zipball/6e66855a30656ea0fa0169b421b3c4de58eb117b",
-                "reference": "6e66855a30656ea0fa0169b421b3c4de58eb117b",
+                "url": "https://api.github.com/repos/petrtsoy/sso-client/zipball/fc35f52bb67c28a4d3a6b9840f740535b8f9b29d",
+                "reference": "fc35f52bb67c28a4d3a6b9840f740535b8f9b29d",
                 "shasum": ""
             },
             "require": {
@@ -1208,10 +1208,10 @@
             ],
             "description": "Вход в Laravel-системы центра через SSO auth.his.kz: OAuth2 Authorization Code с PKCE, обратный выход, синхронизация пользователей",
             "support": {
-                "source": "https://github.com/petrtsoy/sso-client/tree/v1.1.0",
+                "source": "https://github.com/petrtsoy/sso-client/tree/v1.2.0",
                 "issues": "https://github.com/petrtsoy/sso-client/issues"
             },
-            "time": "2026-12-16T12:45:12+00:00"
+            "time": "2026-12-17T03:21:11+00:00"
         },
         {
             "name": "laravel/framework",
