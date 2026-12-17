@@ -1063,16 +1063,16 @@
         },
         {
             "name": "his/audit",
-            "version": "v1.1.0",
+            "version": "v1.1.1",
             "source": {
                 "type": "git",
                 "url": "git@github.com:petrtsoy/audit.git",
-                "reference": "3e4d0233c8845a1486ef3c21acfb9ff79c95f985"
+                "reference": "2e3ca187f83c396a0140dccdcf6e676d1c65b2dc"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/petrtsoy/audit/zipball/3e4d0233c8845a1486ef3c21acfb9ff79c95f985",
-                "reference": "3e4d0233c8845a1486ef3c21acfb9ff79c95f985",
+                "url": "https://api.github.com/repos/petrtsoy/audit/zipball/2e3ca187f83c396a0140dccdcf6e676d1c65b2dc",
+                "reference": "2e3ca187f83c396a0140dccdcf6e676d1c65b2dc",
                 "shasum": ""
             },
             "require": {
@@ -1114,10 +1114,10 @@
             ],
             "description": "Журнал действий пользователей для Laravel-систем центра: изменения моделей, входы, ручные события, маскирование, только дописывание",
             "support": {
-                "source": "https://github.com/petrtsoy/audit/tree/v1.1.0",
+                "source": "https://github.com/petrtsoy/audit/tree/v1.1.1",
                 "issues": "https://github.com/petrtsoy/audit/issues"
             },
-            "time": "2026-12-17T05:14:24+00:00"
+            "time": "2026-12-17T07:04:02+00:00"
         },
         {
             "name": "his/hr-client",
