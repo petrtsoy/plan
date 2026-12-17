@@ -188,7 +188,7 @@ php artisan serve
 | Команда | Что делает |
 |---|---|
 | `php artisan plan:user <ИИН> "<ФИО>" --role=admin` | завести пользователя (первого администратора) |
-| `php artisan hr:sync [--full]` | филиалы и сотрудники из HR; `--full` – уволенные за 10 лет |
+| `php artisan hr:sync [--full] [--dry-run]` | филиалы и сотрудники из HR (пакет `his/hr-client`); `--full` – уволенные за 10 лет, `--dry-run` – только показать. Сопоставление – по номеру HR, без него по ИИН; исправленный ИИН – в ту же запись, дубль не сливается, а пишется в журнал (`hr_sync` / `conflict`) |
 | `php artisan db:seed --class=CatalogSeeder` | начальные слои и категории (можно на production, повторно – только недостающее) |
 | `php artisan sso:sync-users` (он же `plan:auth-sync`) | передать пользователей в auth.his.kz |
 | `php artisan plan:settings-import` | переложить настройки из .env в БД |

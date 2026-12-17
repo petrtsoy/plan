@@ -9,16 +9,41 @@ use App\Services\Maintenance;
 use App\Services\OnecSync;
 use App\Services\OutboxSender;
 use App\Services\Settings;
+use His\HrClient\HrException;
 use His\OnecOdata\OnecException;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Schedule;
 
-Artisan::command('hr:sync {--full : Уволенные за 10 лет (первая загрузка)}', function (HrSync $sync) {
-    $stats = $sync->run((bool) $this->option('full'));
-    foreach ($stats as $what => $s) {
-        $this->info(sprintf('%s: всего %d, новых %d, изменено %d%s', $what, $s['total'], $s['created'], $s['updated'],
-            isset($s['fired']) ? ', уволено '.$s['fired'] : ''));
+Artisan::command('hr:sync {--full : Уволенные за 10 лет (первая загрузка)}
+                           {--dry-run : только показать, что изменится, ничего не записывать}', function (HrSync $sync) {
+    $dry = (bool) $this->option('dry-run');
+
+    try {
+        $reports = $sync->run((bool) $this->option('full'), $dry);
+    } catch (HrException $e) {
+        $this->error($e->getMessage());
+
+        return 1;
+    }
+
+    foreach ($reports as $what => $r) {
+        $this->info(sprintf('%s: всего %d, новых %d, изменено %d, без изменений %d%s', $what, $r->total,
+            $r->count('created'), $r->count('updated'), $r->count('unchanged'),
+            $what === 'employees' ? sprintf(', уволено %d, нет в HR %d, номер HR записан %d, ИИН исправлен %d',
+                $r->count('fired'), count($r->retired), count($r->linked), count($r->iinChanged)) : ''));
+    }
+
+    $conflicts = $reports['employees']->conflictMessages();
+    if ($conflicts) {
+        $this->warn('Не сопоставлены, разобрать руками ('.count($conflicts).'):');
+        foreach ($conflicts as $message) {
+            $this->line('  '.$message);
+        }
+    }
+
+    if ($dry) {
+        $this->line('Ничего не записано (--dry-run).');
     }
 })->purpose('Синхронизировать филиалы и сотрудников из HR');
 

@@ -45,13 +45,9 @@ return [
         'bin' => env('PYTHON_BIN', 'python3'),
     ],
 
-    // Сотрудники и филиалы из HR: те же /api/it/* (контракт hr/docs/api-it.md), ключ потребителя
-    // с галочкой "it.his.kz: сотрудники и подразделения" – отдельный от ключа it.his.kz.
-    'hr' => [
-        'base_url' => rtrim((string) env('HR_BASE_URL', 'https://hr.his.kz'), '/'),
-        'api_key' => env('HR_API_KEY'),
-        'timeout' => (int) env('HR_TIMEOUT', 30),
-    ],
+    // Сотрудники и филиалы из HR – config('hr.*') пакета his/hr-client (HR_BASE_URL, HR_API_KEY,
+    // HR_TIMEOUT). Ключ потребителя с галочкой "it.his.kz: сотрудники и подразделения" –
+    // отдельный от ключа it.his.kz.
 
     // Справочник основных средств 1С (только чтение, пакет his/onec-odata – как в hr и supply).
     // Адрес – корень публикации базы, без /odata/standard.odata/. Имена справочника и

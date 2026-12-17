@@ -4,19 +4,28 @@ namespace App\Services;
 
 use App\Models\Employee;
 use App\Models\Office;
+use His\HrClient\Contracts\HrEmployeeStore;
+use His\HrClient\Contracts\HrOfficeStore;
+use His\HrClient\Data\Office as HrOffice;
+use His\HrClient\HrClient;
+use His\HrClient\HrSync as Sync;
+use His\HrClient\Matching\Decision;
+use His\HrClient\Matching\Known;
+use His\HrClient\Report;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Http;
-use RuntimeException;
 
 /**
- * Синхронизация филиалов и сотрудников из HR (контракт hr/docs/api-it.md, как в it.his.kz).
+ * Синхронизация филиалов и сотрудников из HR на пакете his/hr-client (контракт
+ * hr/docs/api-it.md, как в it.his.kz). Пакет сопоставляет сотрудника с записью (номер HR,
+ * затем ИИН, конфликт вместо слияния), здесь – что и куда писать.
  *
  * Здесь эти списки не правят – только зеркалим. Записи, пропавшие из ответа HR,
  * не удаляем: к ним может быть привязана техника и история передач.
  * Уволенных HR отдает за последние include_dismissed_days дней – по ним
  * система подсвечивает технику, которую нужно забрать.
  */
-class HrSync
+class HrSync implements HrEmployeeStore, HrOfficeStore
 {
     /** Сколько дней назад искать уволенных при обычной (ежедневной) синхронизации. */
     public const DISMISSED_DAYS = 90;
@@ -24,123 +33,131 @@ class HrSync
     /** Первая загрузка: уволенные за десять лет, чтобы закрепить историю. */
     public const DISMISSED_DAYS_FULL = 3650;
 
-    public function run(bool $full = false): array
+    private Carbon $now;
+
+    /** @var \Illuminate\Support\Collection<int, int> hr_id филиала => id */
+    private $officeIds;
+
+    public function __construct(private readonly HrClient $client, private readonly Sync $sync) {}
+
+    /** @return array{offices: Report, employees: Report} */
+    public function run(bool $full = false, bool $dryRun = false): array
     {
-        $offices = $this->syncOffices();
-        $employees = $this->syncEmployees($full ? self::DISMISSED_DAYS_FULL : self::DISMISSED_DAYS);
+        $this->now = now();
 
-        $stats = ['offices' => $offices, 'employees' => $employees];
-        Audit::log('hr_sync', 0, 'synced', $stats);
+        $offices = $this->sync->offices($this, $dryRun);
+        $this->officeIds = Office::pluck('id', 'hr_id');
+        $list = $this->client->employees($full ? self::DISMISSED_DAYS_FULL : self::DISMISSED_DAYS);
+        $employees = $this->sync->employees($this, $list, $dryRun);
 
-        return $stats;
+        if (! $dryRun) {
+            Audit::log('hr_sync', 0, 'synced', ['offices' => $offices->toArray(), 'employees' => $employees->toArray()]);
+            // Дубль не сливаем молча: в журнал, администратор разбирает руками.
+            foreach ($employees->conflictMessages() as $message) {
+                Audit::log('hr_sync', 0, 'conflict', [], $message);
+            }
+        }
+
+        return ['offices' => $offices, 'employees' => $employees];
     }
 
-    private function syncOffices(): array
+    public function saveOffice(HrOffice $item, bool $dryRun): string
     {
-        $items = $this->get('/api/it/offices')['items'] ?? [];
-        $stats = ['created' => 0, 'updated' => 0];
-        $now = now();
+        $office = Office::firstOrNew(['hr_id' => $item->id]);
+        $office->fill([
+            'name' => $item->name,
+            'short_name' => $item->shortName,
+            'city' => $item->city,
+            'address' => $item->address,
+            'is_branch' => $item->isBranch,
+            'is_active' => $item->isActive,
+        ]);
+        $outcome = $this->outcome($office);
 
-        foreach ($items as $item) {
-            $office = Office::firstOrNew(['hr_id' => (int) $item['id']]);
-            $office->fill([
-                'name' => (string) $item['name'],
-                'short_name' => $item['short_name'] ?? null,
-                'city' => $item['city'] ?? null,
-                'address' => $item['address'] ?? null,
-                'is_branch' => (bool) ($item['is_branch'] ?? false),
-                'is_active' => (bool) ($item['is_active'] ?? true),
-            ]);
-            $this->count($office, $stats);
-            $office->synced_at = $now;
+        if (! $dryRun) {
+            $office->synced_at = $this->now;
             $office->save();
         }
 
-        return $stats + ['total' => count($items)];
+        return $outcome;
     }
 
-    private function syncEmployees(int $dismissedDays): array
+    public function findByHrId(int $hrId): ?Known
     {
-        $items = $this->get('/api/it/employees', ['include_dismissed_days' => $dismissedDays])['items'] ?? [];
-        $stats = ['created' => 0, 'updated' => 0, 'fired' => 0];
-        $officeIds = Office::pluck('id', 'hr_id');
-        $now = now();
+        return $this->known(Employee::where('hr_id', $hrId)->first());
+    }
 
-        foreach ($items as $item) {
-            $assignments = $item['assignments'] ?? [];
+    public function findByIin(string $iin): ?Known
+    {
+        return $this->known(Employee::where('iin', $iin)->first());
+    }
+
+    public function save(Decision $decision, bool $dryRun): string
+    {
+        $item = $decision->employee;
+        $employee = $decision->record ? Employee::findOrFail($decision->record->id) : new Employee;
+        $wasWorking = $employee->exists && $employee->fired_at === null;
+
+        $employee->fill([
+            'hr_id' => $item->id,
+            'full_name' => $item->fullName,
             // Основное место работы – не совмещение; из него должность и отдел.
-            $main = collect($assignments)->firstWhere('is_combination', false) ?? ($assignments[0] ?? []);
+            'position' => $item->position,
+            'department' => $item->department,
+            'email' => $item->email,
+            // Старый HR ИИН не отдает – тогда не затираем известный.
+            'iin' => $item->iin ?? $employee->iin,
+            'hr_status' => $item->status,
+            'hired_at' => $item->hiredAt,
+            'fired_at' => $item->dismissedAt,
+        ]);
 
-            $employee = Employee::firstOrNew(['hr_id' => (int) $item['id']]);
-            $wasWorking = $employee->exists && $employee->fired_at === null;
+        $outcome = $wasWorking && $employee->fired_at !== null ? 'fired' : $this->outcome($employee);
 
-            $employee->fill([
-                'full_name' => trim(implode(' ', array_filter([$item['last_name'] ?? '', $item['first_name'] ?? '', $item['middle_name'] ?? '']))),
-                'position' => $main['position_name'] ?? null,
-                'department' => $main['department_name'] ?? null,
-                'email' => $item['email'] ?? null,
-                // Старый HR ИИН не отдает – тогда не затираем известный.
-                'iin' => array_key_exists('iin', $item) ? $item['iin'] : $employee->iin,
-                'hr_status' => $item['status'] ?? null,
-                'hired_at' => $item['hired_at'] ?? null,
-                'fired_at' => $item['dismissed_at'] ?? null,
-            ]);
-
-            if ($wasWorking && $employee->fired_at !== null) {
-                $stats['fired']++;
-            }
-
-            DB::transaction(function () use ($employee, $assignments, $officeIds, $now, &$stats) {
-                $this->count($employee, $stats);
-                $employee->synced_at = $now;
+        if (! $dryRun) {
+            DB::transaction(function () use ($employee, $item) {
+                $employee->synced_at = $this->now;
                 $employee->save();
 
                 // У уволенного HR отдает пустой список мест – оставляем последние известные филиалы.
-                if ($assignments) {
-                    $ids = collect($assignments)
-                        ->map(fn ($a) => $officeIds[(int) ($a['office_id'] ?? 0)] ?? null)
+                if ($item->assignments) {
+                    $ids = collect($item->officeIds())
+                        ->map(fn ($hrId) => $this->officeIds[$hrId] ?? null)
                         ->filter()->unique()->values()->all();
                     $employee->offices()->sync($ids);
                 }
             });
         }
 
-        // Ответ полный: кого в нем нет, тот в HR не работает (уволен давно или без мест).
-        // На пустом ответе не трогаем никого – это скорее сбой HR, чем увольнение всех.
-        if ($items) {
-            $stats['fired'] += Employee::whereNull('fired_at')
-                ->whereNotIn('hr_id', collect($items)->pluck('id')->map(fn ($id) => (int) $id))
-                ->update(['fired_at' => today(), 'hr_status' => 'missing', 'synced_at' => $now]);
-        }
-
-        return $stats + ['total' => count($items)];
+        return $outcome;
     }
 
-    private function count($model, array &$stats): void
+    /** Ответ полный: кого в нем нет, тот в HR не работает (уволен давно или без мест). */
+    public function missing(array $seenHrIds, array $seenIds): iterable
     {
-        if (! $model->exists) {
-            $stats['created']++;
-        } elseif ($model->isDirty()) {
-            $stats['updated']++;
-        }
+        return Employee::whereNull('fired_at')
+            ->whereNotIn('hr_id', $seenHrIds)
+            ->whereNotIn('id', $seenIds)
+            ->get()
+            ->map(fn (Employee $e) => $this->known($e));
     }
 
-    private function get(string $path, array $query = []): array
+    public function retire(Known $record): void
     {
-        $cfg = config('services.hr');
-        if (! $cfg['api_key']) {
-            throw new RuntimeException('Не задан ключ API HR (Настройки – HR).');
-        }
+        Employee::whereKey($record->id)->update(['fired_at' => today(), 'hr_status' => 'missing', 'synced_at' => $this->now]);
+    }
 
-        $response = Http::withHeaders(['X-Api-Key' => $cfg['api_key']])
-            ->acceptJson()
-            ->timeout($cfg['timeout'])
-            ->get($cfg['base_url'].$path, $query);
+    private function known(?Employee $employee): ?Known
+    {
+        return $employee ? new Known($employee->id, $employee->hr_id, $employee->iin, $employee->full_name) : null;
+    }
 
-        if (! $response->successful() || $response->json('status') !== 'success') {
-            throw new RuntimeException(sprintf('HR %s: HTTP %d, %s', $path, $response->status(), $response->json('error') ?? 'нет ответа'));
-        }
-
-        return $response->json();
+    private function outcome($model): string
+    {
+        return match (true) {
+            ! $model->exists => 'created',
+            $model->isDirty() => 'updated',
+            default => 'unchanged',
+        };
     }
 }

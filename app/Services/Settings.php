@@ -53,9 +53,9 @@ class Settings
             'sso.redirect_uri' => ['sso', 'Адрес возврата', 'url', 'sso.redirect_uri', 'Как в карточке клиента auth.his.kz'],
             'sso.system_code' => ['sso', 'Код системы в auth.his.kz', 'text', 'sso.system_code', null],
 
-            'hr.base_url' => ['hr', 'Адрес HR', 'url', 'services.hr.base_url', null],
-            'hr.api_key' => ['hr', 'Ключ API', 'secret', 'services.hr.api_key', 'Ключ потребителя с галочкой "it.his.kz: сотрудники и подразделения"'],
-            'hr.timeout' => ['hr', 'Таймаут запроса, сек', 'int', 'services.hr.timeout', null, ['min' => 5, 'max' => 300]],
+            'hr.base_url' => ['hr', 'Адрес HR', 'url', 'hr.base_url', null],
+            'hr.api_key' => ['hr', 'Ключ API', 'secret', 'hr.api_key', 'Ключ потребителя с галочкой "it.his.kz: сотрудники и подразделения"'],
+            'hr.timeout' => ['hr', 'Таймаут запроса, сек', 'int', 'hr.timeout', null, ['min' => 5, 'max' => 300]],
 
             'onec.base_url' => ['onec', 'Адрес базы 1С', 'url', 'services.onec.base_url', 'Корень публикации, без /odata/standard.odata/'],
             'onec.username' => ['onec', 'Пользователь', 'text', 'services.onec.username', 'Отдельный пользователь 1С с правом только на чтение'],
