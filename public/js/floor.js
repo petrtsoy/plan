@@ -1028,12 +1028,28 @@
     }
 
     var placing = null;
+    // Нерасставленных в филиале тысячи (заведены из 1С): список фильтруется поиском, в выпадающем
+    // списке – не больше PLACE_SHOWN совпадений. Поиск помнится между постановками.
+    var placeQuery = '';
+    var PLACE_SHOWN = 300;
+    function placeOptions() {
+        var q = placeQuery.trim().toLowerCase();
+        var found = q ? F.unplaced.filter(function (u) { return (u.title + ' ' + (u.inv || '')).toLowerCase().indexOf(q) >= 0; }) : F.unplaced;
+        var html = '<option value="">– новая единица –</option>' + found.slice(0, PLACE_SHOWN).map(function (u) {
+            return '<option value="' + u.id + '">' + esc(u.title) + (u.inv ? ' · ' + esc(u.inv) : '') + '</option>';
+        }).join('');
+        var note = 'Нерасставленных: ' + F.unplaced.length + (q ? ', найдено: ' + found.length : '') +
+            (found.length > PLACE_SHOWN ? ', в списке первые ' + PLACE_SHOWN + ' – уточните поиск' : '');
+        return { html: html, note: note, first: q && found.length ? String(found[0].id) : '' };
+    }
     function placeForm() {
-        var options = F.unplaced.map(function (u) { return '<option value="' + u.id + '">' + esc(u.title) + (u.inv ? ' · ' + esc(u.inv) : '') + '</option>'; }).join('');
+        var opts = placeOptions();
         panel.innerHTML = '<div class="side-block">' +
             '<strong>Поставить на план</strong>' +
             '<label>Нерасставленная единица филиала</label>' +
-            '<select id="pl-asset"><option value="">– новая единица –</option>' + options + '</select>' +
+            '<input id="pl-find" placeholder="Поиск: название или инв. номер" value="' + esc(placeQuery) + '">' +
+            '<select id="pl-asset">' + opts.html + '</select>' +
+            '<p class="small muted" id="pl-found">' + esc(opts.note) + '</p>' +
             '<div id="pl-new">' +
             '<label>Категория</label><select id="pl-cat">' + document.getElementById('tpl-categories').innerHTML + '</select>' +
             '<label>Название</label><input id="pl-name" placeholder="по модели или категории, если пусто">' +
@@ -1044,6 +1060,16 @@
             '<div class="actions"><button class="btn link" id="pl-no">Готово</button></div></div>';
         var sel = document.getElementById('pl-asset');
         sel.onchange = function () { document.getElementById('pl-new').hidden = !!sel.value; };
+        var find = document.getElementById('pl-find');
+        var refill = function () {
+            var o = placeOptions();
+            sel.innerHTML = o.html;
+            sel.value = o.first;
+            document.getElementById('pl-found').textContent = o.note;
+            sel.onchange();
+        };
+        find.oninput = function () { placeQuery = find.value; refill(); };
+        if (placeQuery) { refill(); }
         document.getElementById('pl-no').onclick = stopTool;
         placing = true;
         say('Щелкните по месту на плане. Esc – закончить.');

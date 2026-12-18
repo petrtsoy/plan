@@ -23,6 +23,7 @@
     $nav = array_filter([
         ['Главная', route('dashboard'), 'home', request()->routeIs('dashboard')],
         ['Здания и планы', route('buildings.index'), 'building', request()->routeIs('buildings.*', 'floors.*', 'layouts.*', 'layout-items.*')],
+        ['Единицы учета', route('assets.index'), 'computer', request()->routeIs('assets.*')],
         ['Проекты', route('projects.index'), 'server', request()->routeIs('projects.*')],
         ['Модели', route('models.index'), 'beaker', request()->routeIs('models.*')],
         $user->edits(\App\Enums\Area::Assets) ? ['ТО и поверка', route('maintenance.index'), 'scale', request()->routeIs('maintenance.*', 'contractors.*')] : null,

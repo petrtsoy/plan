@@ -35,6 +35,7 @@ Route::middleware(['auth', 'role'])->group(function () {
     Route::get('/buildings/{building}', [BuildingController::class, 'show'])->name('buildings.show');
     Route::get('/floors/{floor}', [FloorController::class, 'show'])->name('floors.show');
     Route::get('/plans/{plan}/image', [FloorController::class, 'planImage'])->name('plans.image');
+    Route::get('/assets', [AssetController::class, 'index'])->name('assets.index');
     Route::get('/assets/{asset}', [AssetController::class, 'show'])->name('assets.show');
     // Сверка с 1С: только чтение и показ расхождений, править ничего не дает.
     Route::get('/onec', [OnecController::class, 'index'])->name('onec.index');

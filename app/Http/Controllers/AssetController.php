@@ -10,6 +10,7 @@ use App\Models\Category;
 use App\Models\Contractor;
 use App\Models\Employee;
 use App\Models\Floor;
+use App\Models\Office;
 use App\Services\AssetMover;
 use App\Services\FloorPlans;
 use App\Services\Inventories;
@@ -23,6 +24,45 @@ use Illuminate\View\View;
 /** Единица учета: карточка и расстановка на плане (место меняет только AssetMover). */
 class AssetController extends Controller
 {
+    /**
+     * Список единиц учета: поиск по названию, наименованию по учету, инвентарному и заводскому
+     * номеру, фильтры по филиалу, категории, расстановке и статусу. Списанные по умолчанию скрыты.
+     */
+    public function index(Request $request): View
+    {
+        $search = trim((string) $request->query('q'));
+        $officeId = $request->integer('office_id') ?: null;
+        $categoryId = $request->integer('category_id') ?: null;
+        $placement = in_array($request->query('placement'), ['placed', 'unplaced'], true) ? $request->query('placement') : null;
+        $status = $request->query('status');
+        $status = $status === 'all' || AssetStatus::tryFrom((string) $status) ? $status : null;
+
+        $assets = Asset::with(['category.layer', 'model', 'office', 'floor.building', 'room', 'mol'])
+            ->when($search !== '', fn ($q) => $q->where(fn ($w) => $w->where('name', 'like', "%{$search}%")
+                ->orWhere('accounting_name', 'like', "%{$search}%")
+                ->orWhere('inventory_number', 'like', "%{$search}%")
+                ->orWhere('serial_number', 'like', "%{$search}%")))
+            ->when($officeId, fn ($q) => $q->where('office_id', $officeId))
+            ->when($categoryId, fn ($q) => $q->where('category_id', $categoryId))
+            ->when($placement === 'unplaced', fn ($q) => $q->whereNull('floor_id'))
+            ->when($placement === 'placed', fn ($q) => $q->whereNotNull('floor_id'))
+            ->when($status === null, fn ($q) => $q->where('status', '!=', AssetStatus::WrittenOff))
+            ->when($status !== null && $status !== 'all', fn ($q) => $q->where('status', $status))
+            ->orderBy('name')->orderBy('id')
+            ->paginate(50)->withQueryString();
+
+        return view('assets.index', [
+            'assets' => $assets,
+            'offices' => Office::whereHas('assets')->orderBy('name')->get(),
+            'categories' => Category::with('layer')->orderBy('layer_id')->orderBy('sort')->orderBy('name')->get(),
+            'search' => $search,
+            'officeId' => $officeId,
+            'categoryId' => $categoryId,
+            'placement' => $placement,
+            'status' => $status,
+        ]);
+    }
+
     public function show(Request $request, Asset $asset, Inventories $inventories): View
     {
         $asset->load(['category.layer', 'model', 'office', 'floor.building', 'room', 'mol', 'employee', 'contractor',

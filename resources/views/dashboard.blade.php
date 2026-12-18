@@ -12,7 +12,7 @@
     @foreach(\App\Enums\AssetStatus::cases() as $s)
         <tr><td>{{ $s->label() }}</td><td>{{ $byStatus[$s->value] ?? 0 }}</td></tr>
     @endforeach
-    <tr><td>Не расставлено на планах</td><td>{{ $unplaced }}</td></tr>
+    <tr><td>Не расставлено на планах</td><td>@if($unplaced)<a href="{{ route('assets.index', ['placement' => 'unplaced']) }}">{{ $unplaced }}</a>@else{{ $unplaced }}@endif</td></tr>
     {{-- Сигналы по срокам: те же состояния, что на плане этажа и в утренней сводке. --}}
     <tr>
         <td>ТО и поверка просрочены</td>

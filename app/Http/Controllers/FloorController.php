@@ -75,7 +75,7 @@ class FloorController extends Controller
                 'assets' => $assets->map(fn (Asset $a) => $this->assetPoint($a, $days))->values(),
                 'unplaced' => $floor->building->office_id
                     ? Asset::where('office_id', $floor->building->office_id)->whereNull('floor_id')
-                        ->where('status', '!=', AssetStatus::WrittenOff)->with(['category', 'model'])->orderBy('name')->limit(500)->get()
+                        ->where('status', '!=', AssetStatus::WrittenOff)->with(['category', 'model'])->orderBy('name')->get()
                         ->map(fn (Asset $a) => ['id' => $a->id, 'title' => $a->title, 'inv' => $a->inventory_number])->values()
                     : [],
                 'urls' => [
