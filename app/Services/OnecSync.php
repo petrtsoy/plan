@@ -9,7 +9,6 @@ use App\Models\Office;
 use His\Audit\Audit;
 use His\OnecOdata\Client;
 use Illuminate\Support\Arr;
-use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use RuntimeException;
 
@@ -23,7 +22,8 @@ use RuntimeException;
  * только AssetMover, а расхождение показывает страница "Сверка с 1С".
  *
  * Чего нет в plan – заводим нерасставленной единицей филиала (филиал – по подразделению 1С,
- * offices.onec_department_ref; категория – по словам названия, как в ProjectImport).
+ * offices.onec_department_ref; категория – по названию, CategoryGuess со словарем
+ * config/category_keywords.php). Категорию ставим один раз, при заведении: потом ее правят руками.
  * Списанное в 1С, чего в plan нет, не заводим вовсе – только считаем (skipped_written_off):
  * учитывать в plan нечего. Совпавшую единицу, которую в 1С списали, помечаем списанной.
  * Пропавших из ответа не удаляем: к единице привязаны история передач, ТО и поверки.
@@ -133,7 +133,7 @@ class OnecSync
             }
 
             $card['office_id'] = $office;
-            $card['category'] = ProjectImport::guessCategory($card['name'], $categories) ?? self::other($categories);
+            $card['category'] = CategoryGuess::guess($card['name'], $categories);
 
             // Без филиала (подразделение 1С не сопоставлено) единицу не завести: филиал у нее
             // обязателен. Такие показываем списком – это и есть "есть только в 1С".
@@ -635,11 +635,6 @@ class OnecSync
     }
 
     /** Категория для того, что не подошло по названию: "Прочее ..." – как в импорте из проекта. */
-    private static function other(Collection $categories): ?Category
-    {
-        return $categories->first(fn (Category $c) => str_starts_with($c->name, 'Проч')) ?? $categories->first();
-    }
-
     /** Клиент из контейнера, если он там связан (в тестах), иначе – по реквизитам из настроек. */
     private function client(): Client
     {

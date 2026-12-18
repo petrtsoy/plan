@@ -138,6 +138,12 @@ Artisan::command('onec:sync {--dry-run : только показать расх�
         ? 'Будет заведено: '.count($report['create'])
         : sprintf('Заведено %d, обновлено %d, списано %d.', $report['applied']['created'], $report['applied']['updated'], $report['applied']['written_off']));
 
+    // Категория ставится один раз, при заведении: разбивку видно до записи (--dry-run).
+    $byCategory = collect($report['create'])->countBy(fn ($card) => $card['category']->name)->sortDesc();
+    foreach ($byCategory as $category => $count) {
+        $this->line('  '.$category.': '.$count);
+    }
+
     foreach ([
         'Расхождения по учетным полям (1С главнее)' => count($report['accounting']),
         'Расхождения по месту или МОЛ (не трогаем, разбирают руками)' => count($report['placement']),

@@ -329,6 +329,9 @@ class OnecSyncTest extends TestCase
 
         $this->artisan('onec:sync', ['--dry-run' => true])
             ->expectsOutputToContain('Будет заведено: 2')
+            // Разбивка по категориям – до записи: категорию потом не пересчитывают.
+            ->expectsOutputToContain('Анализаторы: 1')
+            ->expectsOutputToContain('Микроскопы: 1')
             ->expectsOutputToContain('Списано в 1С, в plan нет (не заводим): 1')
             ->expectsOutputToContain('ничего не записано')
             ->assertSuccessful();
