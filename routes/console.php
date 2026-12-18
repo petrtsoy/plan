@@ -144,6 +144,7 @@ Artisan::command('onec:sync {--dry-run : только показать расх�
         'Списано в 1С' => count($report['written_off']),
         'Инвентарный номер занят другой единицей' => count($report['conflicts']),
         'Есть только в 1С, филиал не определен' => count($report['no_office']),
+        'Списано в 1С, в plan нет (не заводим)' => $report['skipped_written_off'],
         'В plan без ключа ОС' => $report['no_ref']->count(),
         'Ключ ОС есть, в 1С не нашлось' => $report['missing']->count(),
     ] as $what => $count) {

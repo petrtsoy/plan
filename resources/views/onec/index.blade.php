@@ -24,6 +24,7 @@
             В 1С строк: <b>{{ $report['rows'] }}</b>, живых карточек <b>{{ $report['live'] }}</b>
             (папки и помеченные на удаление отсеяны), отсеяно папками <b>{{ $report['skipped'] }}</b>.
             Совпало с plan: <b>{{ $report['matched'] }}</b>.
+            Списано в 1С и в plan нет (не заводим): <b>{{ $report['skipped_written_off'] }}</b>.
         </p>
     </div>
 

@@ -13,6 +13,7 @@ use App\Models\User;
 use App\Services\OnecSync;
 use His\OnecOdata\Client;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
 use RuntimeException;
 use Tests\TestCase;
 
@@ -120,10 +121,12 @@ class OnecSyncTest extends TestCase
         $report = app(OnecSync::class)->run();
 
         // Шесть живых карточек из девяти строк: две папки и одну помеченную на удаление
-        // отсеял Client::live. Заводим три – остальные в чужой папке или без филиала.
+        // отсеял Client::live. Заводим две – остальные в чужой папке, без филиала или
+        // списаны в 1С (списанное без пары в plan не заводим, только считаем).
         $this->assertSame(9, $report['rows']);
         $this->assertSame(6, $report['live']);
-        $this->assertSame(3, $report['applied']['created']);
+        $this->assertSame(2, $report['applied']['created']);
+        $this->assertSame(1, $report['skipped_written_off']);
 
         $analyzer = Asset::where('accounting_ref', 'a-1')->sole();
         // Хвостовые пробелы обрезаны: иначе сравнение с сохраненным молча не срабатывает.
@@ -163,12 +166,12 @@ class OnecSyncTest extends TestCase
         $count = Asset::count();
         $second = $sync->run();
 
-        $this->assertSame(3, $count);
+        $this->assertSame(2, $count);
         $this->assertSame($count, Asset::count());
         $this->assertSame(0, $second['applied']['created']);
         $this->assertSame(0, $second['applied']['updated']);
         // Все найденное – по ключу ОС, который поставили в первый раз.
-        $this->assertSame(3, $second['matched']);
+        $this->assertSame(2, $second['matched']);
     }
 
     public function test_место_и_мол_не_перетираются_а_расхождение_видно(): void
@@ -242,9 +245,28 @@ class OnecSyncTest extends TestCase
         $working->refresh();
         $this->assertSame('2026-09-01', $working->written_off_at->toDateString());
         $this->assertSame(AssetStatus::WrittenOff, $working->status);
+        // Единица была в plan – в счетчик незаведенных списанных она не идет.
+        $this->assertSame(0, $report['skipped_written_off']);
+    }
 
-        // Заведенное списанным – сразу с датой и статусом, без второго прохода.
-        $this->assertSame(AssetStatus::WrittenOff, Asset::where('accounting_ref', 'a-7')->sole()->status);
+    public function test_списанное_в_1с_без_пары_в_plan_не_заводим(): void
+    {
+        $this->office();
+        $this->onec();
+
+        $report = app(OnecSync::class)->run();
+
+        // a-7 списан в 1С, в plan его нет: не заводим, не показываем в "без филиала", считаем.
+        $this->assertNull(Asset::where('accounting_ref', 'a-7')->first());
+        $this->assertNotContains('a-7', array_column($report['create'], 'ref'));
+        $this->assertNotContains('a-7', array_column($report['no_office'], 'ref'));
+        $this->assertSame(1, $report['skipped_written_off']);
+        // Заведенные – все в работе.
+        $this->assertSame([AssetStatus::InUse], Asset::pluck('status')->unique()->values()->all());
+        $this->assertSame(0, Asset::whereNotNull('written_off_at')->count());
+
+        $log = DB::table('audit_logs')->where('subject_type', 'onec_sync')->where('action', 'synced')->sole();
+        $this->assertSame(1, json_decode($log->changes, true)['списанных не заведено']);
     }
 
     public function test_без_сопоставленного_подразделения_единицу_не_заводим(): void
@@ -306,7 +328,8 @@ class OnecSyncTest extends TestCase
         $this->onec();
 
         $this->artisan('onec:sync', ['--dry-run' => true])
-            ->expectsOutputToContain('Будет заведено: 3')
+            ->expectsOutputToContain('Будет заведено: 2')
+            ->expectsOutputToContain('Списано в 1С, в plan нет (не заводим): 1')
             ->expectsOutputToContain('ничего не записано')
             ->assertSuccessful();
 
@@ -318,8 +341,8 @@ class OnecSyncTest extends TestCase
         $this->office();
         $this->onec();
 
-        $this->artisan('onec:sync')->expectsOutputToContain('Заведено 3')->assertSuccessful();
-        $this->assertSame(3, Asset::count());
+        $this->artisan('onec:sync')->expectsOutputToContain('Заведено 2')->assertSuccessful();
+        $this->assertSame(2, Asset::count());
 
         $this->artisan('onec:sync', ['--office' => 9999])->assertFailed();
     }
@@ -439,10 +462,13 @@ class OnecSyncTest extends TestCase
     {
         $office = $this->office('dep-astana');
         $client = $this->onecRegisters();
+        // Микроскоп в 1С списан: без пары в plan его бы не завели, поэтому он уже есть.
+        $microscope = Asset::create(['category_id' => Category::where('name', 'Микроскопы')->value('id'),
+            'office_id' => $office->id, 'name' => 'Микроскоп', 'accounting_ref' => 'a-9']);
 
         $report = app(OnecSync::class)->run();
 
-        $this->assertSame(2, $report['applied']['created']);
+        $this->assertSame(1, $report['applied']['created']);
 
         $analyzer = Asset::where('accounting_ref', 'a-1')->sole();
         // Срез последних и есть текущее значение.
@@ -456,8 +482,8 @@ class OnecSyncTest extends TestCase
         $this->assertSame('Астана', $analyzer->department);
         $this->assertSame(AssetStatus::InUse, $analyzer->status);
 
-        // Последнее состояние – СнятоСУчета: единица заводится сразу списанной, с датой.
-        $microscope = Asset::where('accounting_ref', 'a-9')->sole();
+        // Последнее состояние – СнятоСУчета: единица помечается списанной, с датой.
+        $microscope->refresh();
         $this->assertSame('2024-09-26', $microscope->written_off_at->toDateString());
         $this->assertSame(AssetStatus::WrittenOff, $microscope->status);
         $this->assertSame('000001006', $microscope->inventory_number);

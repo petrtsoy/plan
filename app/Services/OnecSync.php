@@ -24,6 +24,8 @@ use RuntimeException;
  *
  * Чего нет в plan – заводим нерасставленной единицей филиала (филиал – по подразделению 1С,
  * offices.onec_department_ref; категория – по словам названия, как в ProjectImport).
+ * Списанное в 1С, чего в plan нет, не заводим вовсе – только считаем (skipped_written_off):
+ * учитывать в plan нечего. Совпавшую единицу, которую в 1С списали, помечаем списанной.
  * Пропавших из ответа не удаляем: к единице привязаны история передач, ТО и поверки.
  * Пустой ответ – сбой, а не "все списали": на нем не пишем ничего.
  *
@@ -74,6 +76,7 @@ class OnecSync
 
         $report = [
             'rows' => count($rows), 'live' => count($live), 'skipped' => 0, 'matched' => 0,
+            'skipped_written_off' => 0,
             'create' => [], 'no_office' => [], 'accounting' => [], 'placement' => [],
             'written_off' => [], 'conflicts' => [],
         ];
@@ -122,6 +125,12 @@ class OnecSync
             if (isset($knownRefs[$card['ref']])) {
                 continue;
             }
+            // Списанное в 1С, чего в plan нет, не заводим: только считаем.
+            if ($card['written_off']) {
+                $report['skipped_written_off']++;
+
+                continue;
+            }
 
             $card['office_id'] = $office;
             $card['category'] = ProjectImport::guessCategory($card['name'], $categories) ?? self::other($categories);
@@ -166,8 +175,9 @@ class OnecSync
                     'name' => $card['name'],
                     'department' => $card['department_name'],
                 ], fn ($v) => $v !== null) + [
-                    'status' => $card['written_off'] ? AssetStatus::WrittenOff : AssetStatus::InUse,
-                    'written_off_at' => $card['written_off'] ? ($card['written_off_at'] ?? today()->toDateString()) : null,
+                    // Списанные карточки сюда не попадают (compare), новая единица – в работе.
+                    'status' => AssetStatus::InUse,
+                    'written_off_at' => null,
                 ]);
                 $created++;
             }
@@ -196,6 +206,7 @@ class OnecSync
             'карточек в 1С' => $report['live'],
             'совпало' => $report['matched'],
             'без филиала' => count($report['no_office']),
+            'списанных не заведено' => $report['skipped_written_off'],
         ]);
 
         return $report + ['applied' => $applied];
